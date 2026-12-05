@@ -51,6 +51,20 @@ def clear_cookies():
         return False
 
 
+def _qstr(v):
+    """QByteArray / str 统一转字符串（不同 PyQt5 版本 cookie.name() 返回类型不同）"""
+    if v is None:
+        return ""
+    if isinstance(v, bytes):
+        return v.decode("utf-8", "replace")
+    if isinstance(v, str):
+        return v
+    try:
+        return bytes(v).decode("utf-8", "replace")
+    except Exception:
+        return str(v)
+
+
 def _log(msg):
     try:
         p = os.path.join(os.path.expanduser("~"), ".jisudownloader", "weblogin.log")
@@ -202,9 +216,9 @@ class WebLoginDialog(QDialog):
 
     def _on_cookie(self, cookie):
         try:
-            name = bytes(cookie.name()).decode("utf-8", "replace")
-            value = bytes(cookie.value()).decode("utf-8", "replace")
-            domain = bytes(cookie.domain()).decode("utf-8", "replace")
+            name = _qstr(cookie.name())
+            value = _qstr(cookie.value())
+            domain = _qstr(cookie.domain())
             _log("cookieAdded %s (%s) len=%d" % (name, domain, len(value)))
             if not name or not value or len(name) >= 80 or len(value) >= 2000:
                 return
@@ -219,7 +233,7 @@ class WebLoginDialog(QDialog):
     def _on_cookie_removed(self, cookie):
         """Cookie 被删除/覆盖时同步移除，避免残留旧值。"""
         try:
-            name = bytes(cookie.name()).decode("utf-8", "replace")
+            name = _qstr(cookie.name())
             if name:
                 self._cookies.pop(name, None)
         except Exception:
@@ -311,7 +325,7 @@ class WebLoginDialog(QDialog):
             self, "手动输入 Cookie · " + self.platform,
             "从浏览器开发者工具复制该站点的 Cookie，整段粘贴到下面：\n"
             "（F12 → Network → 点一条该站请求 → Headers → Request Headers → Cookie，整行复制）",
-            "", QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
+            "")
         if not ok:
             return
         raw = (text or "").strip()
